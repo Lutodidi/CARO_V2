@@ -1,5 +1,5 @@
-#include "Game.h"
+#include "Graphics.h"
 
 int main() {
-    return RunGame();
+    return RunGraphicsGame();
 }

@@ -1,0 +1,3 @@
+theme=0
+volume=0.5
+language=vi

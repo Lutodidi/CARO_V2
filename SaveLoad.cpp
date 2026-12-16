@@ -7,33 +7,9 @@
 int g_openedIndex = -1;
 GameRecord g_openedRecord;
 
-//PHẦN 1 CỦA MAI THY////////////////////
+
 //Hàm tiện ích
-void resultToString(const GameRecord& r, char* out)
-{
-    if (r.result == P1_WIN) {
-        sprintf_s(out, 30, "%s thang", r.player1.c_str());
-    }
-    else if (r.result == P2_WIN) {
-        sprintf_s(out, 30, "%s thang", r.player2.c_str());
-    }
-    else if (r.result == DRAW) {
-        strcpy_s(out, 30, "Hoa");
-    }
-    else {
-        strcpy_s(out, 30, "Chua ket thuc");
-    }
-}
-
 //chuyển giây thành định dạng ngày/tháng/năm và giờ/phút/giây
-void timeToString(time_t t) {
-    char buf[32];
-    struct tm tmInfo;
-    localtime_s(&tmInfo, &t);
-    strftime(buf, sizeof(buf), "%d/%m/%Y %H:%M:%S", &tmInfo);
-    printf_s("%s", buf);
-}
-
 //Kiểm tra tên trùng
 bool nameExists(const char* name) {
     vector<GameRecord> ds = ReadAllRecords();
@@ -47,76 +23,6 @@ bool nameExists(const char* name) {
 }
 
 //Hỏi lưu khi thoát
-bool askSaveOnExit(const char* p1, const char* p2, int result, int boardSize,
-    const Move* moves, int moveCount,
-    int openedIndex, const GameRecord* opened)
-{
-    string choice;
-    printf_s("Ban co muon luu lai tran dau nay khong? (y/n): ");
-    Readlines(stdin, choice);
-
-    if (choice.empty() || (choice[0] != 'y' && choice[0] != 'Y')) return false;
-
-    // Đang chơi tiếp một bản đã lưu hay là ván mới?
-    bool isContinue = (opened != nullptr && openedIndex >= 0);
-
-    GameRecord r;
-    if (isContinue) {
-        r.name = opened->name;      // giữ nguyên tên cũ, không hỏi lại
-    }
-    else {
-        while (true)
-        {
-            printf_s("Nhap ten ban luu: ");
-            if (!Readlines(stdin, r.name)) {
-                return false;       // hết dữ liệu nhập, tránh lặp vô hạn
-            }
-            if (r.name.empty())
-            {
-                printf_s("Ten khong duoc de trong!\n");
-                continue;
-            }
-            if (nameExists(r.name.c_str()))
-            {
-                printf_s("Ten da ton tai, vui long chon ten khac!\n");
-                continue;
-            }
-            break;
-        }
-    }
-
-    r.player1 = p1;
-    r.player2 = p2;
-    r.result = result;
-    r.boardSize = boardSize;
-    if (moveCount > 0) {
-        r.moves.assign(moves, moves + moveCount);
-    }
-    r.savedTime = time(NULL);
-
-    // Chơi tiếp thì ghi đè, ván mới thì nối thêm vào cuối file
-    bool ok = isContinue ? updateRecord(openedIndex, r) : saveRecord(r);
-
-    if (ok) {
-        // Cap nhat thong tin ban luu hien tai
-        g_openedRecord = r;
-
-        // Neu day la lan dau luu van moi
-        if (!isContinue) {
-            vector<GameRecord> ds = ReadAllRecords();
-            g_openedIndex = (int)ds.size() - 1;
-        }
-
-        printf_s("Da luu thanh cong!\n");
-    }
-    else {
-        printf_s("Loi: khong the ghi file!\n");
-    }
-
-    return true;
-}
-
-
 //Chơi tiếp từ trận đấu đã lưu
 void rebuildBoard(const GameRecord& r, int board[MAX_BOARD_SIZE][MAX_BOARD_SIZE])
 {
@@ -143,7 +49,7 @@ int nextPlayer(const GameRecord& r) {
 ////////////////////////
 
 
-//PHẦN 2 CỦA DVU ///////////////////
+
 // Định dạng mỗi bản ghi:
 //   name / player1 / player2
 //   result savedTime boardSize moveCount
@@ -212,28 +118,6 @@ bool deleteRecord(int index) {
 
     list.erase(list.begin() + index);
     return saveAllRecords(list);
-}
-
-bool deleteSavedGame(int k) {
-    vector<GameRecord> list = ReadAllRecords();
-    if (k < 1 || k >(int)list.size()) {
-        return false;
-    }
-
-    printf_s("Ban co chac muon xoa tran dau nay (y/n)?");
-    string c;
-    Readlines(stdin, c);
-    if (c.empty() || (c[0] != 'y' && c[0] != 'Y')) {
-        printf_s("Da huy\n");
-        return false;
-    }
-
-    if (deleteRecord(k - 1)) {
-        printf_s("Da xoa ban ghi thanh cong!\n");
-        return true;
-    }
-    printf_s("Loi: Khong the xoa ban ghi!\n");
-    return false;
 }
 
 // Ghi 1 bản ghi vào file fp đã được mở sẵn (dùng chung cho nhiều hàm)
@@ -324,51 +208,3 @@ vector<GameRecord> ReadAllRecords() {
     return list;
 }
 
-// Chép tối đa maxCount bản ghi vào mảng ds, trả về số bản ghi đã chép
-int loadGameRecords(GameRecord* ds, int maxCount) {
-    vector<GameRecord> list = ReadAllRecords();
-
-    int n = (int)list.size();
-    if (n > maxCount) n = maxCount;
-
-    for (int i = 0; i < n; i++) {
-        ds[i] = list[i];
-    }
-    return n;
-}
-/////////////
-
-//PHẦN 3 của Mkhang/////////////
-//Hiển thị danh sách các bản đã lưu
-void showSavedGames() {
-    GameRecord ds[100];
-    int n = loadGameRecords(ds, 100);
-
-    if (n <= 0) {
-        printf_s("Chua co ban luu nao.\n");
-        return;
-    }
-
-    //Dòng tiêu đề (%-Ns = canh trái, rộng N ký tự)
-    printf_s("%-5s%-20s%-15s%-15s%-20s%s\n",
-        "STT", "Ten ban luu", "Nguoi choi 1", "Nguoi choi 2",
-        "Ket qua", "Thoi gian luu");
-
-    //Dòng kẻ ngang (90 dấu '-')
-    for (int k = 0; k < 90; k++) printf_s("-");
-    printf_s("\n");
-
-    for (int i = 0; i < n; i++) {
-        const GameRecord& r = ds[i];
-
-        char ketQua[30];
-        resultToString(r, ketQua);      //hàm của bạn ghi kết quả vào chuỗi ketQua
-
-        printf_s("%-5d%-20s%-15s%-15s%-20s",
-            i + 1, r.name.c_str(), r.player1.c_str(), r.player2.c_str(), ketQua);
-
-        timeToString(r.savedTime);      //hàm này tự in ra màn hình
-        printf_s("\n");
-    }
-}
-///////////////////////
