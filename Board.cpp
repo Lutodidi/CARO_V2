@@ -131,14 +131,14 @@ int ProcessFinish(int pWhoWin) {
 	if (pWhoWin == 0) tieEffect();
 	GotoXY(0, _A[BOARD_SIZE - 1][BOARD_SIZE - 1].y + 2);
 	switch (pWhoWin) {
-	case -1:
-		printf_s("Nguoi choi %d da thang va nguoi choi %d da thua\n", true, false);
+	case -1:  // X thắng
+		printf_s("Nguoi choi %s da thang, nguoi choi %s da thua\n", PLAYER1, PLAYER2);
 		break;
-	case 1:
-		printf_s("Nguoi choi %d da thang va nguoi choi %d da thua\n", false, true);
+	case 1:   // O thắng
+		printf_s("Nguoi choi %s da thang, nguoi choi %s da thua\n", PLAYER2, PLAYER1);
 		break;
-	case 0:
-		printf_s("Nguoi choi %d da hoa nguoi choi %d\n", false, true);
+	case 0:   // Hòa
+		printf_s("Nguoi choi %s va %s hoa nhau\n", PLAYER1, PLAYER2);
 		break;
 	case 2:
 		_TURN = !_TURN;
