@@ -47,7 +47,7 @@ struct GameRecord {
 bool saveRecordTo(const GameRecord& record, const char* path);
 bool saveAllRecords(const vector<GameRecord>& list);
 
-// ---- PHAN 1 (Mai Thy) ----
+
 void resultToString(const GameRecord& r, char* out);
 void timeToString(time_t t);
 bool nameExists(const char* name);
@@ -57,14 +57,14 @@ bool askSaveOnExit(const char* p1, const char* p2, int result, int boardSize,
 void rebuildBoard(const GameRecord& r, int board[MAX_BOARD_SIZE][MAX_BOARD_SIZE]);
 int  nextPlayer(const GameRecord& r);
 
-// ---- PHAN 2 (Dvu) ----
+
 bool                saveRecord(const GameRecord& record);   // truoc day dat ten GameRecord (trung ten struct)
 bool                Readlines(FILE* fp, string& out);
 bool                updateRecord(int index, const GameRecord& record);
 vector<GameRecord>  ReadAllRecords();
 int                 loadGameRecords(GameRecord* ds, int maxCount);  // goi ReadAllRecords, tra ve so ban ghi
 
-// ---- PHAN 3 (Mkhang) ----
+
 void showSavedGames();
 // ---- Thong tin ban luu dang choi tiep ----
 extern int        g_openedIndex;    // -1 = van moi, >= 0 = vi tri ban dang choi tiep

@@ -5,6 +5,9 @@
 #define BOARD_SIZE 12
 #define LEFT 3
 #define TOP 1
+#define PANEL_X 52
+#define PANEL_Y 1
+#define NAME_MAX_LEN 14
 
 //KIỂU DỮ LIỆU
 struct _POINT { int x; int y; int c; };
@@ -16,6 +19,10 @@ extern int _COMMAND;
 extern int _X, _Y;
 extern int moveCount;
 extern Move moves[BOARD_SIZE * BOARD_SIZE];
+extern char PLAYER1[NAME_MAX_LEN + 1];
+extern char PLAYER2[NAME_MAX_LEN + 1];
+extern const char* PLAYER1_NAME;
+extern const char* PLAYER2_NAME;
 
 //KHAI BÁO HÀM//
 // Console
@@ -25,6 +32,9 @@ void GotoXY(int x, int y);        // Di chuyển con trỏ tới tọa độ (x,
 // Dữ liệu và vẽ bàn cờ
 void ResetData();                 // Reset bàn cờ
 void DrawBoard(int pSize);        // Vẽ bàn cờ
+void drawMoveCounts();
+void recordMatchResult(int boardResult);
+bool inputPlayerNames();
 
 // Điều khiển game
 void StartGame();                 // Bắt đầu game
