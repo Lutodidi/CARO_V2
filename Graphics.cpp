@@ -82,15 +82,20 @@ namespace {
     }
 
     void ApplyTheme() {
-        if (themeSelection == 1) {
+        if (themeSelection == 1) {          // theme xanh lá
             BACKGROUND = { 210, 239, 218, 255 }; ACCENT_BLUE = { 25, 125, 65, 255 };
             NAVY = { 20, 58, 38, 255 }; PALE_BLUE = { 126, 190, 145, 255 }; MUTED = { 52, 88, 63, 255 };
-        } else if (themeSelection == 2) {
+            RED_PIECE = { 196, 48, 62, 255 };   // O màu đỏ
+        }
+        else if (themeSelection == 2) {   // theme đỏ
             BACKGROUND = { 250, 220, 218, 255 }; ACCENT_BLUE = { 176, 45, 55, 255 };
             NAVY = { 70, 25, 34, 255 }; PALE_BLUE = { 210, 140, 145, 255 }; MUTED = { 105, 63, 68, 255 };
-        } else {
+            RED_PIECE = { 0, 87, 176, 255 };    // O màu XANH DƯƠNG
+        }
+        else {                            // theme xanh dương
             BACKGROUND = { 204, 229, 250, 255 }; ACCENT_BLUE = { 0, 87, 176, 255 };
             NAVY = { 13, 35, 61, 255 }; PALE_BLUE = { 126, 169, 207, 255 }; MUTED = { 54, 75, 98, 255 };
+            RED_PIECE = { 196, 48, 62, 255 };   // O màu đỏ
         }
     }
 
@@ -718,7 +723,7 @@ namespace {
         DrawRectangle(700, 470, 250, 4, NAVY);
         DrawUiText(L("Five in a row wins", "Năm quân liên tiếp sẽ thắng"), 700, 495, 18, ACCENT_BLUE);
         const int displayedResult = screen == Screen::Result && !(botGame && resultCode == 1) ? resultCode : 2;
-        Fx::Draw(_TURN, displayedResult);
+        Fx::Draw(_TURN, displayedResult, ACCENT_BLUE, RED_PIECE);
         DrawOutcomeEffect();
     }
 
@@ -741,7 +746,7 @@ namespace {
         DrawPanel({ 210, 240, 620, 250 }, BOARD_WHITE);
         const std::string headline = resultCode == -1 ? std::string(PLAYER1) + L(" wins!", " thắng!")
             : resultCode == 1 ? std::string(PLAYER2) + L(" wins!", " thắng!") : L("It's a draw!", "Ván đấu hòa!");
-        DrawCentered(headline.c_str(), 285, 40, ACCENT_BLUE);
+        DrawCentered(headline.c_str(), 285, 40, resultCode == 1 ? RED_PIECE : ACCENT_BLUE);
         DrawCentered(resultCode == 0 ? L("The board is full.", "Bàn cờ đã kín.") : L("A line of five!", "Đã có năm quân liên tiếp!"), 355, 20, NAVY);
         DrawCentered(L("S: save match   Enter: another match   Esc: menu", "S: lưu ván   Enter: chơi ván mới   Esc: menu"), 425, 20, MUTED);
         if (!statusMessage.empty()) DrawCentered(statusMessage.c_str(), 458, 20, ACCENT_BLUE);

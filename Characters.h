@@ -37,7 +37,7 @@ namespace Fx {
         ".d########d.", ".d#ww##ww#d.", ".d###dd###d.", "..dddddddd..",
         "...######..d", "..########.d", "..#d####d#d.", "..dd....dd.." };
 
-    inline void DrawFighter(int player, float x, float y, bool myTurn, int winner) {
+    inline void DrawFighter(int player, float x, float y, bool myTurn, int winner, Color pieceColor) {
         const float t = static_cast<float>(GetTime());
         const bool won = winner == player;
         const bool lost = winner != 0 && !won;
@@ -50,7 +50,7 @@ namespace Fx {
             offsetX = static_cast<float>(GetRandomValue(-2, 2));  // shake while firing
         }
 
-        Color body = player == 1 ? Color{ 0, 87, 176, 255 } : Color{ 196, 48, 62, 255 };
+        Color body = pieceColor;
         if (lost) body = GRAY;
         const Color dark = { 13, 35, 61, 255 };
         const bool blink = std::fmod(t + player * 1.3f, 3.0f) < 0.12f;
@@ -73,18 +73,18 @@ namespace Fx {
     }
 
     // Call at the end of DrawBoard. resultCode: -1 X won, 1 O won, other = no winner
-    inline void Draw(bool xTurn, int resultCode) {
+    inline void Draw(bool xTurn, int resultCode, Color xColor, Color oColor) {
         int winner = 0;
         if (!Active() && resultCode == -1) winner = 1;
         if (!Active() && resultCode == 1) winner = 2;
 
-        DrawFighter(1, 750, 590, xTurn, winner);
-        DrawFighter(2, 890, 590, !xTurn, winner);
+        DrawFighter(1, 750, 590, xTurn, winner, xColor);
+        DrawFighter(2, 890, 590, !xTurn, winner, oColor);
         if (!Active()) return;
 
         const float e = Elapsed();
         const Vector2 from = { attacker == 1 ? 750.0f : 890.0f, 548.0f };
-        const Color color = attacker == 1 ? Color{ 40, 150, 255, 255 } : Color{ 255, 80, 90, 255 };
+        const Color color = attacker == 1 ? xColor : oColor;
 
         if (e < CHARGE_END) {                                     // 1. charge
             const float size = 6 + 22 * (e / CHARGE_END);
