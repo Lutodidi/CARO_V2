@@ -55,6 +55,9 @@ namespace {
     int resultCode = 2;
     bool savingFinishedGame = false;
     bool botGame = false;
+    enum class OutcomeEffect { None, RainbowDraw, ConfettiWin };
+    OutcomeEffect outcomeEffect = OutcomeEffect::None;
+    double outcomeEffectStart = -10.0;
     BotDifficulty botDifficulty = BotDifficulty::Normal;
     std::u32string nameInput;
     std::string player1Input;
@@ -248,6 +251,8 @@ namespace {
         ResetData();
         moveCount = 0;
         cursorRow = cursorCol = 0;
+        outcomeEffect = OutcomeEffect::None;
+        outcomeEffectStart = -10.0;
         screen = Screen::Playing;
     }
 
@@ -607,6 +612,57 @@ namespace {
         return count;
     }
 
+    bool OutcomeEffectActive() {
+        constexpr double DURATION = 2.4;
+        return outcomeEffect != OutcomeEffect::None && GetTime() - outcomeEffectStart < DURATION;
+    }
+
+    void StartOutcomeEffect(int result) {
+        // A bot victory gets no celebratory or losing animation.
+        if (botGame && result == 1) outcomeEffect = OutcomeEffect::None;
+        else if (result == 0) outcomeEffect = OutcomeEffect::RainbowDraw;
+        else outcomeEffect = OutcomeEffect::ConfettiWin;
+        outcomeEffectStart = GetTime();
+    }
+
+    void DrawOutcomeEffect() {
+        if (!OutcomeEffectActive()) return;
+        const float elapsed = static_cast<float>(GetTime() - outcomeEffectStart);
+        const float progress = std::clamp(elapsed / 2.4f, 0.0f, 1.0f);
+
+        if (outcomeEffect == OutcomeEffect::RainbowDraw) {
+            const float boardSpan = (BOARD_SIZE - 1) * CELL_SIZE * 2.0f;
+            const float wave = progress * (boardSpan + 180.0f) - 90.0f;
+            for (int row = 0; row < BOARD_SIZE; ++row) {
+                for (int col = 0; col < BOARD_SIZE; ++col) {
+                    if (_A[row][col].c == 0) continue;
+                    const Vector2 center = BoardPoint(row, col);
+                    const float diagonal = static_cast<float>((row + col) * CELL_SIZE);
+                    const float distance = std::fabs(diagonal - wave);
+                    if (distance > 58.0f) continue;
+                    const float strength = 1.0f - distance / 58.0f;
+                    const Color rainbow = ColorFromHSV(std::fmod(progress * 360.0f + (row + col) * 19.0f, 360.0f), 0.82f, 1.0f);
+                    DrawCircleLines(static_cast<int>(center.x), static_cast<int>(center.y), 17.0f + strength * 5.0f,
+                        Fade(rainbow, strength));
+                    DrawCircleLines(static_cast<int>(center.x), static_cast<int>(center.y), 22.0f + strength * 7.0f,
+                        Fade(ColorFromHSV(std::fmod(progress * 360.0f + (row + col) * 19.0f + 55.0f, 360.0f), 0.82f, 1.0f), strength * 0.72f));
+                }
+            }
+        }
+        else if (outcomeEffect == OutcomeEffect::ConfettiWin) {
+            constexpr int PIECES = 72;
+            for (int i = 0; i < PIECES; ++i) {
+                const float seed = static_cast<float>(i);
+                const float x = std::fmod(seed * 83.0f + std::sin(seed * 12.3f) * 45.0f + elapsed * (32.0f + (i % 5) * 11.0f),
+                    static_cast<float>(WINDOW_WIDTH));
+                const float y = std::fmod(seed * 47.0f + elapsed * (110.0f + (i % 7) * 24.0f), static_cast<float>(WINDOW_HEIGHT));
+                const Color color = ColorFromHSV(std::fmod(seed * 47.0f + elapsed * 120.0f, 360.0f), 0.82f, 1.0f);
+                DrawRectanglePro({ x, y, 8.0f, 5.0f }, { 4.0f, 2.5f }, std::sin(elapsed * 7.0f + seed) * 55.0f,
+                    Fade(color, 1.0f - progress * 0.25f));
+            }
+        }
+    }
+
     void DrawBoard(bool highlightWin = false) {
         DrawPanel({ 40, 28, 960, 704 }, BOARD_WHITE);
         DrawUiText("CARO", 72, 45, 30, NAVY);
@@ -661,7 +717,9 @@ namespace {
         DrawUiText(TextFormat(L("Draws: %d", "Hòa: %d"), g_matchStats.draws), 700, 430, 18, MUTED);
         DrawRectangle(700, 470, 250, 4, NAVY);
         DrawUiText(L("Five in a row wins", "Năm quân liên tiếp sẽ thắng"), 700, 495, 18, ACCENT_BLUE);
-        Fx::Draw(_TURN, screen == Screen::Result ? resultCode : 2);
+        const int displayedResult = screen == Screen::Result && !(botGame && resultCode == 1) ? resultCode : 2;
+        Fx::Draw(_TURN, displayedResult);
+        DrawOutcomeEffect();
     }
 
     void DrawSaveName() {
@@ -677,7 +735,7 @@ namespace {
     }
 
     void DrawResult() {
-        if (Fx::Active()) { DrawBoard(false); return; }
+        if (Fx::Active() || OutcomeEffectActive()) { DrawBoard(false); return; }
         DrawBoard(true);
         DrawRectangle(0, 0, WINDOW_WIDTH, WINDOW_HEIGHT, { 15, 35, 58, 125 });
         DrawPanel({ 210, 240, 620, 250 }, BOARD_WHITE);
@@ -736,6 +794,7 @@ namespace {
             if (boardResult == -1 || boardResult == 1 || boardResult == 0) {
                 recordMatchResult(boardResult);
                 resultCode = boardResult;
+                StartOutcomeEffect(boardResult);
                 PlayOutcomeMusic(boardResult);
                 statusMessage.clear();
                 screen = Screen::Result;
@@ -758,6 +817,7 @@ namespace {
             if (result == -1 || result == 1 || result == 0) {
                 recordMatchResult(result);
                 resultCode = result;
+                StartOutcomeEffect(result);
                 PlayOutcomeMusic(result);
                 statusMessage.clear();
                 screen = Screen::Result;
@@ -895,7 +955,7 @@ int RunGraphicsGame() {
         else if (screen == Screen::SaveName) {
             if (ReadNameInput()) SaveCurrentGame();
         }
-        else if (screen == Screen::Result && !Fx::Active()) {
+        else if (screen == Screen::Result && !Fx::Active() && !OutcomeEffectActive()) {
             if (IsKeyPressed(KEY_S)) {
                 savingFinishedGame = true;
                 nameInput.clear();
